@@ -1,0 +1,38 @@
+# La API en el plan gratuito de Render. Los pasos estan en el README, en
+# "Publicarlo gratis".
+services:
+  - type: web
+    name: gamecircle-api
+    runtime: node
+    plan: free
+    region: virginia
+    # Las migraciones van aqui y no al arrancar: el servicio se duerme y cada
+    # despertar las repetiria, con alguien esperando.
+    buildCommand: >-
+      npx --yes pnpm@11.25.0 install --frozen-lockfile --prod=false --filter "@gc/api..." &&
+      npx pnpm@11.25.0 --filter "@gc/api..." run build &&
+      npx pnpm@11.25.0 --filter @gc/database run migrate:deploy &&
+      npx pnpm@11.25.0 --filter @gc/database run seed
+    # Render ya sabe su propia direccion; asi no hay que escribirla a mano.
+    startCommand: >-
+      CORS_ORIGINS="$WEB_URL" API_PUBLIC_URL="$RENDER_EXTERNAL_URL/api/v1"
+      node apps/api/dist/main.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: API_JWT_SECRET
+        generateValue: true
+      # Las que llevan sync: false las pide Render al crear el servicio.
+      - key: DATABASE_URL
+        sync: false
+      - key: INTERNAL_API_SECRET
+        sync: false
+      - key: WEB_URL
+        sync: false
+      - key: STEAM_API_KEY
+        sync: false
+      - key: PSN_NPSSO
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

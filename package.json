@@ -1,0 +1,29 @@
+{
+  "name": "platinum-friends",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Game Completion Circle - progreso de videojuegos multiplataforma entre amigos",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "pnpm --filter @gc/database generate",
+    "db:push": "pnpm --filter @gc/database push",
+    "db:migrate": "pnpm --filter @gc/database migrate",
+    "db:seed": "pnpm --filter @gc/database seed",
+    "db:studio": "pnpm --filter @gc/database studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "db:test:setup": "node scripts/setup-test-db.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.10.12",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

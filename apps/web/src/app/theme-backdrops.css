@@ -1,0 +1,97 @@
+/* ---------------------------------------------------------------------------
+ * Animaciones para las escenas de fondo de src/components/theme-backdrop.tsx.
+ * Solo se pintan cuando el estilo activo las usa; el resto de estilos no las
+ * referencian y no pagan ningun coste.
+ * ------------------------------------------------------------------------- */
+
+@keyframes gc-flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scaleY(1) scaleX(1);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleY(1.08) scaleX(0.96);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scaleY(0.94) scaleX(1.04);
+  }
+  75% {
+    opacity: 0.95;
+    transform: scaleY(1.05) scaleX(0.98);
+  }
+}
+
+@keyframes gc-ember-rise {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22vh) translateX(var(--drift, 10px));
+    opacity: 0;
+  }
+}
+
+@keyframes gc-fog-drift {
+  0% {
+    transform: translateX(-4%);
+  }
+  100% {
+    transform: translateX(4%);
+  }
+}
+
+@keyframes gc-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes gc-firefly-float {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(10px, -16px);
+  }
+  50% {
+    transform: translate(-8px, -26px);
+  }
+  75% {
+    transform: translate(-16px, -8px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes gc-neon-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes gc-scanline {
+  0% {
+    transform: translateY(-10vh);
+  }
+  100% {
+    transform: translateY(110vh);
+  }
+}

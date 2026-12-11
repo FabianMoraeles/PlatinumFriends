@@ -1,0 +1,171 @@
+@import 'tailwindcss';
+@import './theme-backdrops.css';
+
+/* ---------------------------------------------------------------------------
+ * Capa de personalizacion.
+ *
+ * Toda la apariencia de la aplicacion (color, tipografia, esquinas, modo
+ * claro/oscuro) cuelga de estas variables --gc-*. Un "estilo" no es solo un
+ * acento: basta con reescribir este bloque entero como estilo inline en
+ * <html> y la interfaz se transforma sin tocar un solo componente.
+ *
+ * Ver src/lib/theme.ts, que es quien los genera.
+ * ------------------------------------------------------------------------- */
+:root {
+  --gc-accent-h: 252;
+  --gc-accent-s: 83%;
+  --gc-accent-l: 68%;
+  --gc-accent-ink: hsl(252 90% 8%);
+
+  --gc-accent: hsl(var(--gc-accent-h) var(--gc-accent-s) var(--gc-accent-l));
+  --gc-accent-hover: hsl(var(--gc-accent-h) var(--gc-accent-s) 74%);
+  --gc-accent-press: hsl(var(--gc-accent-h) var(--gc-accent-s) 61%);
+  --gc-accent-dim: hsl(var(--gc-accent-h) 45% 74%);
+
+  --gc-canvas: hsl(240 24% 4%);
+  --gc-surface: hsl(240 21% 7%);
+  --gc-raised: hsl(240 18% 10%);
+  --gc-overlay: hsl(240 16% 13%);
+  --gc-line: hsl(240 14% 17%);
+  --gc-line-strong: hsl(240 13% 27%);
+  --gc-muted: hsl(240 9% 56%);
+  --gc-soft: hsl(240 14% 74%);
+  --gc-ink: hsl(240 24% 93%);
+  --gc-ink-strong: hsl(0 0% 100%);
+
+  --gc-platinum: hsl(222 28% 86%);
+  --gc-platinum-dim: hsl(222 16% 62%);
+  --gc-positive: hsl(158 64% 62%);
+  --gc-caution: hsl(38 92% 68%);
+  --gc-danger: hsl(354 82% 71%);
+
+  --gc-font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --gc-radius-card: 1rem;
+  --gc-radius-field: 0.625rem;
+  --gc-heading-tracking: -0.02em;
+  --gc-heading-transform: none;
+  --gc-halo-1: 0.16;
+  --gc-halo-2: 0.08;
+}
+
+@theme {
+  --color-canvas: var(--gc-canvas);
+  --color-surface: var(--gc-surface);
+  --color-raised: var(--gc-raised);
+  --color-overlay: var(--gc-overlay);
+  --color-line: var(--gc-line);
+  --color-line-strong: var(--gc-line-strong);
+  --color-muted: var(--gc-muted);
+  --color-soft: var(--gc-soft);
+  --color-ink: var(--gc-ink);
+  --color-ink-strong: var(--gc-ink-strong);
+
+  /* Acento: encadenado a las variables personalizables de arriba. */
+  --color-accent: var(--gc-accent);
+  --color-accent-hover: var(--gc-accent-hover);
+  --color-accent-press: var(--gc-accent-press);
+  --color-accent-dim: var(--gc-accent-dim);
+  --color-accent-ink: var(--gc-accent-ink);
+
+  /* Metal de los completados: el "platino" de la marca. */
+  --color-platinum: var(--gc-platinum);
+  --color-platinum-dim: var(--gc-platinum-dim);
+
+  --color-positive: var(--gc-positive);
+  --color-caution: var(--gc-caution);
+  --color-danger: var(--gc-danger);
+
+  --font-sans: var(--gc-font-sans);
+
+  --radius-card: var(--gc-radius-card);
+  --radius-field: var(--gc-radius-field);
+
+  --shadow-card: 0 1px 0 0 hsl(0 0% 100% / 0.04) inset, 0 18px 40px -24px hsl(240 60% 2% / 0.9);
+  --shadow-lift: 0 1px 0 0 hsl(0 0% 100% / 0.06) inset, 0 28px 60px -28px hsl(240 60% 2% / 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Halo de fondo. Sigue al acento, asi que tambien se personaliza. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        90ch 60ch at 12% -18%,
+        hsl(var(--gc-accent-h) 70% 50% / var(--gc-halo-1)),
+        transparent 62%
+      ),
+      radial-gradient(70ch 45ch at 92% -8%, hsl(222 60% 60% / var(--gc-halo-2)), transparent 58%);
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: var(--gc-heading-tracking);
+    text-transform: var(--gc-heading-transform);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: hsl(var(--gc-accent-h) var(--gc-accent-s) var(--gc-accent-l) / 0.32);
+    color: var(--color-ink-strong);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border: 3px solid var(--color-canvas);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-muted);
+  }
+}
+
+@utility numeric {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+/* Filo superior de luz: da volumen a las tarjetas sin recurrir a bordes duros. */
+@utility edge-light {
+  position: relative;
+}
+@utility edge-light-after {
+  content: '';
+  position: absolute;
+  inset-inline: 1.5rem;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.14), transparent);
+}

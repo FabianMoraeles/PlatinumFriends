@@ -1,0 +1,424 @@
+// Game Circle - esquema de dominio.
+//
+// Principio rector: el dominio pertenece a Game Circle, no a Steam.
+// Las plataformas (Steam, PlayStation, Xbox, Nintendo) son fuentes de datos.
+// Los proveedores de identidad (Discord) son solo formas de iniciar sesion,
+// por eso viven en AuthIdentity y no en ExternalAccount.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Identidad y usuarios
+// ---------------------------------------------------------------------------
+
+enum AuthProvider {
+  DISCORD
+  GOOGLE
+  GITHUB
+}
+
+model User {
+  id          String    @id @default(cuid())
+  username    String    @unique // siempre en minusculas, es la URL del perfil
+  displayName String
+  avatarUrl   String?
+  bio         String?
+  // Clave de THEME_KEYS en @gc/types; valida el backend, no una FK.
+  theme       String    @default("clasico")
+  // Null mientras el usuario no haya confirmado su perfil tras el primer login.
+  onboardedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  identities        AuthIdentity[]
+  externalAccounts  ExternalAccount[]
+  games             UserGame[]
+  achievements      UserAchievement[]
+  goals             Goal[]
+  activities        Activity[]
+  sentRequests      Friendship[]      @relation("FriendshipRequester")
+  receivedRequests  Friendship[]      @relation("FriendshipReceiver")
+  ownedCircles      Circle[]          @relation("CircleOwner")
+  circleMemberships CircleMember[]
+
+  @@map("users")
+}
+
+/// Cuenta con la que el usuario inicia sesion (Discord hoy, otras despues).
+/// No confundir con ExternalAccount: aqui no se importan datos de juegos.
+model AuthIdentity {
+  id                String       @id @default(cuid())
+  userId            String
+  provider          AuthProvider
+  providerAccountId String
+  email             String?
+  providerUsername  String?
+  avatarUrl         String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@unique([userId, provider])
+  @@index([userId])
+  @@map("auth_identities")
+}
+
+// ---------------------------------------------------------------------------
+// Plataformas de juego
+// ---------------------------------------------------------------------------
+
+model Platform {
+  id   String @id @default(cuid())
+  slug String @unique // steam, playstation, xbox, nintendo, pc, other
+  name String
+  /// PlayStation habla de "platino"; el resto usa 100% o completado manual.
+  usesPlatinum Boolean @default(false)
+  /// Si existe integracion automatica disponible hoy.
+  hasIntegration Boolean @default(false)
+
+  externalAccounts ExternalAccount[]
+  gamePlatforms    GamePlatform[]
+  userGames        UserGame[]
+
+  @@map("platforms")
+}
+
+enum SyncStatus {
+  RUNNING
+  OK
+  PARTIAL
+  FAILED
+}
+
+/// Cuenta de plataforma vinculada de la que se importan juegos y logros.
+model ExternalAccount {
+  id             String    @id @default(cuid())
+  userId         String
+  platformId     String
+  externalUserId String
+  username       String?
+  avatarUrl      String?
+  profileUrl     String?
+  isConnected    Boolean   @default(true)
+  lastSyncAt     DateTime?
+  lastSyncStatus SyncStatus?
+  lastSyncError  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform Platform @relation(fields: [platformId], references: [id])
+
+  @@unique([userId, platformId])
+  @@unique([platformId, externalUserId])
+  @@map("external_accounts")
+}
+
+// ---------------------------------------------------------------------------
+// Catalogo de juegos
+// ---------------------------------------------------------------------------
+
+model Game {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String?
+  coverUrl    String?
+  releaseDate DateTime?
+  developer   String?
+  publisher   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  platforms GamePlatform[]
+  userGames UserGame[]
+  mappings  ExternalGameMapping[]
+
+  @@index([name])
+  @@map("games")
+}
+
+/// Un mismo Game canonico existe en varias plataformas con ids distintos.
+model GamePlatform {
+  id             String  @id @default(cuid())
+  gameId         String
+  platformId     String
+  externalGameId String?
+
+  game         Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  platform     Platform      @relation(fields: [platformId], references: [id])
+  achievements Achievement[]
+
+  @@unique([gameId, platformId])
+  @@unique([platformId, externalGameId])
+  @@map("game_platforms")
+}
+
+enum GameProvider {
+  IGDB
+  RAWG
+  STEAM
+  PLAYSTATION
+  XBOX
+}
+
+model ExternalGameMapping {
+  id         String       @id @default(cuid())
+  gameId     String
+  provider   GameProvider
+  externalId String
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, externalId])
+  @@map("external_game_mappings")
+}
+
+// ---------------------------------------------------------------------------
+// Progreso del usuario
+// ---------------------------------------------------------------------------
+
+enum DataSource {
+  STEAM_API
+  PLAYSTATION_API
+  XBOX_API
+  MANUAL
+}
+
+enum CompletionType {
+  STORY
+  PLATFORM_100_PERCENT
+  PLATINUM
+  CUSTOM
+}
+
+model UserGame {
+  id         String @id @default(cuid())
+  userId     String
+  gameId     String
+  platformId String
+
+  playtimeMinutes      Int             @default(0)
+  /// Contadores cacheados: evitan contar UserAchievement en cada listado.
+  achievementsUnlocked Int             @default(0)
+  achievementsTotal    Int             @default(0)
+  completionPercentage Float           @default(0)
+  completed            Boolean         @default(false)
+  completedAt          DateTime?
+  completionType       CompletionType?
+  /// Horas registradas en la ultima sincronizacion de logros. Si no han
+  /// cambiado, la siguiente sincronizacion se salta este juego.
+  syncedPlaytime       Int?
+  lastSyncAt           DateTime?
+  /// Nintendo y el registro manual dejan que el usuario defina que es completado.
+  completionCriteria   String?
+  notes                String?
+
+  source    DataSource @default(MANUAL)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game     Game     @relation(fields: [gameId], references: [id])
+  platform Platform @relation(fields: [platformId], references: [id])
+  goals    Goal[]
+
+  @@unique([userId, gameId, platformId])
+  @@index([userId, completed])
+  @@map("user_games")
+}
+
+/// Categoria de los trofeos de PlayStation. El resto de plataformas no la usa.
+enum TrophyTier {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+model Achievement {
+  id                    String  @id @default(cuid())
+  gamePlatformId        String
+  externalAchievementId String
+  name                  String
+  description           String?
+  iconUrl               String?
+  hidden                Boolean @default(false)
+  globalPercentage      Float?
+  tier                  TrophyTier?
+
+  gamePlatform     GamePlatform      @relation(fields: [gamePlatformId], references: [id], onDelete: Cascade)
+  userAchievements UserAchievement[]
+  planSteps        GoalPlanStep[]
+
+  @@unique([gamePlatformId, externalAchievementId])
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String     @id @default(cuid())
+  userId        String
+  achievementId String
+  unlocked      Boolean    @default(false)
+  unlockedAt    DateTime?
+  source        DataSource @default(MANUAL)
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+// ---------------------------------------------------------------------------
+// Metas
+// ---------------------------------------------------------------------------
+
+enum GoalStatus {
+  PLANNED
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  ABANDONED
+}
+
+model Goal {
+  id          String     @id @default(cuid())
+  userId      String
+  userGameId  String
+  status      GoalStatus @default(PLANNED)
+  targetDate  DateTime?
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  completedAt DateTime?
+
+  /// Resumen de estrategia generado por Gemini. Null si nunca se pidio un plan.
+  planSummary     String?
+  planGeneratedAt DateTime?
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userGame UserGame @relation(fields: [userGameId], references: [id], onDelete: Cascade)
+  steps    GoalPlanStep[]
+
+  @@index([userId, status])
+  @@map("goals")
+}
+
+/// Un paso del plan de platino/100% que genera Gemini. `achievementId` es un
+/// enlace best-effort (por nombre) al logro real, solo para mostrar si ya lo
+/// tiene conseguido; el check lo marca el usuario a mano.
+model GoalPlanStep {
+  id            String    @id @default(cuid())
+  goalId        String
+  order         Int
+  title         String
+  description   String?
+  achievementId String?
+  done          Boolean   @default(false)
+  doneAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  goal        Goal         @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  achievement Achievement? @relation(fields: [achievementId], references: [id], onDelete: SetNull)
+
+  @@index([goalId])
+  @@map("goal_plan_steps")
+}
+
+// ---------------------------------------------------------------------------
+// Social
+// ---------------------------------------------------------------------------
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED
+}
+
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String
+  receiverId  String
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver  User @relation("FriendshipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, receiverId])
+  @@map("friendships")
+}
+
+enum CircleRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model Circle {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner   User           @relation("CircleOwner", fields: [ownerId], references: [id])
+  members CircleMember[]
+
+  @@map("circles")
+}
+
+model CircleMember {
+  id       String     @id @default(cuid())
+  circleId String
+  userId   String
+  role     CircleRole @default(MEMBER)
+  joinedAt DateTime   @default(now())
+
+  circle Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([circleId, userId])
+  @@map("circle_members")
+}
+
+// ---------------------------------------------------------------------------
+// Actividad
+// ---------------------------------------------------------------------------
+
+enum ActivityType {
+  PROFILE_CREATED
+  GAME_STARTED
+  GAME_COMPLETED
+  ACHIEVEMENT_UNLOCKED
+  GOAL_CREATED
+  GOAL_COMPLETED
+  PLATINUM_EARNED
+}
+
+/// Eventos estructurados. La UI construye el texto, nunca al reves.
+model Activity {
+  id        String       @id @default(cuid())
+  userId    String
+  type      ActivityType
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("activities")
+}

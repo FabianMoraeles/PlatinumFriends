@@ -1,0 +1,46 @@
+{
+  "name": "@gc/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "dev": "dotenv -e ../../.env -- nest start --watch --preserveWatchOutput",
+    "start": "dotenv -e ../../.env -- node dist/main.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gc/database": "workspace:*",
+    "@gc/types": "workspace:*",
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/config": "^4.0.2",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/jwt": "^11.0.0",
+    "@nestjs/platform-express": "^12.0.1",
+    "@nestjs/throttler": "^6.4.0",
+    "@prisma/adapter-pg": "^7.10.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "helmet": "^8.0.0",
+    "psn-api": "^2.18.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.0",
+    "@nestjs/schematics": "^12.0.0",
+    "@nestjs/testing": "^12.0.1",
+    "@swc/core": "^1.16.1",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "@types/supertest": "^6.0.2",
+    "@vitest/coverage-v8": "^4.1.11",
+    "dotenv-cli": "^11.0.0",
+    "supertest": "^7.0.0",
+    "typescript": "5.9.3",
+    "unplugin-swc": "^1.5.11",
+    "vitest": "^4.1.11"
+  }
+}
